@@ -1,0 +1,32 @@
+{
+  "manifest_version": 2,
+  "name": "Safari Hands",
+  "short_name": "Safari Hands",
+  "version": "1.0.0",
+  "description": "Руки Claude в Safari: только разрешённые сайты, без паролей и карт.",
+  "default_locale": "ru",
+  "icons": {
+    "48": "images/icon-48.png",
+    "96": "images/icon-96.png",
+    "128": "images/icon-128.png"
+  },
+  "background": {
+    "page": "background.html",
+    "persistent": true
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "images/tb-off-16.png",
+      "19": "images/tb-off-19.png",
+      "32": "images/tb-off-32.png",
+      "38": "images/tb-off-38.png"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "tabs",
+    "activeTab",
+    "storage"
+  ]
+}

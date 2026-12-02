@@ -1,0 +1,18 @@
+/* Контрастно и без опоры на цвет (читается и при нарушенном цветовосприятии): тёмный фон, белый текст,
+   состояние показываем словами и галочкой ✓, а не красным/зелёным. */
+:root { color-scheme: dark; }
+html, body { background: #1c1c1e; color: #ffffff; }
+body { font: 13px -apple-system, sans-serif; width: 270px; margin: 0; padding: 12px; }
+h1 { font-size: 16px; margin: 0 0 8px; }
+.row { margin: 6px 0; display: block; color: #ffffff; }
+input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 5px 7px; font: inherit;
+  background: #2c2c2e; color: #ffffff; border: 1px solid #8e8e93; border-radius: 6px; }
+button { display: block; width: 100%; margin: 6px 0; padding: 7px; font: inherit; font-weight: 600; border-radius: 7px;
+  border: 1px solid #8e8e93; background: #2c2c2e; color: #ffffff; cursor: pointer; transition: background .15s; }
+button.main, button.pressed { background: #2f6fe4; border-color: #2f6fe4; color: #ffffff; }
+.hint { color: #e5e5ea; font-size: 11px; margin: 4px 0; }
+.flash { color: #ffffff; font-weight: 700; margin: 8px 0 4px; min-height: 1em; }
+.locked { color: #ffffff; font-weight: 700; }
+[hidden] { display: none !important; }  /* иначе button{display:block} перебивает hidden */
+.master { border-top: 1px solid #48484a; border-bottom: 1px solid #48484a; margin: 10px 0; padding: 6px 0; }
+.master input { margin: 6px 0; }

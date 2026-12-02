@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1 id="title">Claude</h1>
+  <p class="row">Связь: <b id="status">…</b></p>
+  <p class="row" id="site"></p>
+  <button id="allow" hidden></button>
+  <button id="kick" hidden></button>
+  <button id="allowAll"></button>
+  <button id="lock">Убрать руки</button>
+  <button id="releaseAll">Отпустить Safari от всех чатов</button>
+  <div class="master">
+    <p class="row"><b>Госсайты</b> (Госуслуги, налоги): <b id="mstate">…</b></p>
+    <div id="mSet" hidden>
+      <input id="mNew1" type="password" autocomplete="new-password" placeholder="Придумай мастер-пароль (от 8 знаков)">
+      <input id="mNew2" type="password" autocomplete="new-password" placeholder="Ещё раз">
+      <button id="mSave">Сохранить мастер-пароль</button>
+    </div>
+    <div id="mOpen" hidden>
+      <input id="mPass" type="password" autocomplete="current-password" placeholder="Мастер-пароль">
+      <button id="mUnlock">Открыть замки на 30 минут</button>
+    </div>
+    <button id="mRelock" hidden>Закрыть замки</button>
+    <p class="hint">Банки, платёжки и пароли закрыты навсегда. Оплату руки не жмут нигде.</p>
+  </div>
+  <p class="flash" id="flash"></p>
+  <p class="hint" id="count"></p>
+  <label class="row">Как зовут
+    <input id="name" maxlength="24" autocomplete="off">
+  </label>
+  <p class="hint">Выключить совсем: Safari → Настройки → Расширения → снять галку.</p>
+  <script src="popup.js"></script>
+</body>
+</html>
