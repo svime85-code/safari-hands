@@ -13,7 +13,7 @@ const CONF_DIR = path.join(os.homedir(), ".config", "safari-hands");
 const CONF_FILE = path.join(CONF_DIR, "bridge.json");
 const CALL_TIMEOUT_MS = 20000;
 const MAX_FRAME = 32 * 1024 * 1024; // скриншоты потом будут крупными
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 
 const log = (...a) => process.stderr.write("[safari-hands] " + a.join(" ") + "\n");
 
