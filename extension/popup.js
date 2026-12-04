@@ -3,6 +3,12 @@ const DEFAULT_NAME = "Claude";
 const $ = (id) => document.getElementById(id);
 let NAME = DEFAULT_NAME;
 
+// Надписи под браузер: в Firefox — «Firefox» и его меню вместо «Safari».
+if (typeof browser.runtime.getBrowserInfo === "function") {
+  $("releaseAll").textContent = "Отпустить Firefox от всех чатов";
+  $("offHint").textContent = "Выключить совсем: меню ≡ → Дополнения и темы → Расширения → выключить.";
+}
+
 // Нажатая кнопка загорается синим на 2 секунды — видно, что нажатие прошло.
 function pressed(btn) {
   btn.classList.add("pressed");

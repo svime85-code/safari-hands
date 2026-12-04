@@ -7,6 +7,10 @@
 //   3) браузер сам дал доступ к сайту (иначе executeScript не сработает).
 "use strict";
 
+// Firefox (есть getBrowserInfo) или Safari — от этого зависят имя native-хоста и надписи.
+const IS_FIREFOX = typeof browser.runtime.getBrowserInfo === "function";
+const BR = IS_FIREFOX ? "Firefox" : "Safari";
+
 const state = {
   ws: null,
   bridge: null,          // {port, token} — только в памяти
@@ -218,7 +222,7 @@ async function onPage(tab, cmd, args) {
     const ctx = { host: hostOf(tab.url), unlocked: isUnlocked(), mailHost: a && a.by === "user" ? a.site : "" };
     res = await browser.tabs.executeScript(tab.id, { code: `window.__handsRun(${JSON.stringify(cmd)}, ${JSON.stringify(args || {})}, ${JSON.stringify(ctx)});`, runAt: "document_end" });
   } catch (e) {
-    throw new Error(`Safari не пускает меня на ${hostOf(tab.url)}: нажми значок расширения на этой вкладке (${String(e.message || e)})`);
+    throw new Error(`${BR} не пускает меня на ${hostOf(tab.url)}: нажми значок расширения на этой вкладке (${String(e.message || e)})`);
   }
   const r = Array.isArray(res) ? res[0] : res;
   if (!r) throw new Error("страница не ответила");
@@ -336,9 +340,8 @@ async function runCommand(cmd, args) {
 
 // ---------- связь с мостиком ----------
 
-// Firefox (есть getBrowserInfo) зовёт native-хост по имени из манифеста хоста (firefox/install.sh),
+// Firefox зовёт native-хост по имени из манифеста хоста (firefox/install.sh),
 // в Safari имя игнорируется — сообщение идёт в приложение-контейнер.
-const IS_FIREFOX = typeof browser.runtime.getBrowserInfo === "function";
 const NATIVE_HOST = IS_FIREFOX ? "safari_hands" : "org.example.safari-hands";
 
 async function askBridgeFromApp() {
@@ -381,7 +384,7 @@ async function connect() {
   }, 8000);
 
   ws.onopen = () => {
-    ws.send(JSON.stringify({ type: "hello", token: state.bridge.token, version: browser.runtime.getManifest().version }));
+    ws.send(JSON.stringify({ type: "hello", token: state.bridge.token, version: browser.runtime.getManifest().version, browser: BR }));
   };
 
   ws.onmessage = async (ev) => {
@@ -463,13 +466,13 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         break;
       case "release_all": {
         // Отпустить Safari от чата, который его держит; вкладки и разрешения не трогаем.
-        if (!state.ws || state.ws.readyState !== 1 || state.status !== "на связи") { flash = "✓ Safari и так свободен — ни один чат его не держит"; break; }
+        if (!state.ws || state.ws.readyState !== 1 || state.status !== "на связи") { flash = `✓ ${BR} и так свободен — ни один чат его не держит`; break; }
         const ok = await new Promise((res) => {
           const t = setTimeout(() => { state.onReleased = null; res(false); }, 2500);
           state.onReleased = () => { clearTimeout(t); state.onReleased = null; res(true); };
           try { state.ws.send(JSON.stringify({ type: "release" })); } catch (e) { clearTimeout(t); res(false); }
         });
-        if (ok) flash = "✓ Safari отпущен — его может взять любой чат";
+        if (ok) flash = `✓ ${BR} отпущен — его может взять любой чат`;
         else {
           // Старый мостик (до 0.8.2) команду не понимает: рвём связь, но порт он держит до 15 мин простоя.
           try { state.ws.close(); } catch (e) {}

@@ -24,10 +24,10 @@ const tabId = { type: "integer", description: "id вкладки из tabs_list;
 const ref = { type: "string", description: "ref элемента из read_page или find, например e12" };
 
 const TOOLS = [
-  { name: "tab_info", description: "Активная вкладка Safari. Если меня туда не впускали, видно только имя сайта; под замком — «закрыто замком».", inputSchema: obj() },
-  { name: "tabs_list", description: "Все вкладки Safari. Полный адрес и заголовок — только у вкладок, куда меня впустили.", inputSchema: obj() },
+  { name: "tab_info", description: "Активная вкладка браузера. Если меня туда не впускали, видно только имя сайта; под замком — «закрыто замком».", inputSchema: obj() },
+  { name: "tabs_list", description: "Все вкладки браузера. Полный адрес и заголовок — только у вкладок, куда меня впустили.", inputSchema: obj() },
   { name: "tab_open", description: "Открыть адрес (http/https) в новой вкладке. Эту вкладку я открыл сам — она считается впущенной. Сайты под замком не открываются.", inputSchema: obj({ url: { type: "string" }, active: { type: "boolean", description: "сделать активной (по умолчанию да)" } }, ["url"]) },
-  { name: "tab_close", description: "Закрыть вкладки по id (только когда пользователь попросил). Под замком не закрывает. Вернуть — ⌘⇧T в Safari.", inputSchema: obj({ tabIds: { type: "array", items: { type: "integer" } } }, ["tabIds"]) },
+  { name: "tab_close", description: "Закрыть вкладки по id (только когда пользователь попросил). Под замком не закрывает. Вернуть — ⌘⇧T в браузере.", inputSchema: obj({ tabIds: { type: "array", items: { type: "integer" } } }, ["tabIds"]) },
   { name: "tab_switch", description: "Переключиться на вкладку.", inputSchema: obj({ tabId }, ["tabId"]) },
   { name: "navigate", description: "Открыть адрес во впущенной вкладке.", inputSchema: obj({ url: { type: "string" }, tabId }, ["url"]) },
   { name: "back_forward", description: "Назад или вперёд во впущенной вкладке.", inputSchema: obj({ direction: { type: "string", enum: ["back", "forward"] }, tabId }, ["direction"]) },
@@ -80,6 +80,7 @@ function loadOutboxFiles(names) {
 
 // ---------------- WebSocket-сервер (RFC 6455, минимально) ----------------
 
+let extBrowser = "Safari"; // какой браузер на связи — для понятных сообщений
 let token = null;          // новый на каждый захват Safari
 let ext = null;
 let pinnedOrigin = null;   // Origin нашего расширения — запоминаем при первом верном токене          // текущее подключённое расширение
@@ -198,6 +199,7 @@ server.on("upgrade", (req, sock) => {
       clearTimeout(helloTimer);
       if (ext && ext !== sock) wsClose(ext); // новое подключение сменяет старое
       ext = sock;
+      if (msg.browser === "Safari" || msg.browser === "Firefox") extBrowser = msg.browser;
       wsSend(sock, { type: "welcome", version: VERSION });
       log("расширение на связи, версия", String(msg.version || "?"));
       return;
@@ -255,7 +257,7 @@ function acquire() {
     token = null;
     if (e.code === "EADDRINUSE") {
       const m = otherBusyMinutes();
-      throw new Error("Safari занят другим чатом" + (m ? `, освободится примерно через ${m} мин простоя` : "") + ". Освободить сразу: пользователь нажимает в окошке расширения «Убрать руки», потом снова «Впустить».");
+      throw new Error(extBrowser + " занят другим чатом" + (m ? `, освободится примерно через ${m} мин простоя` : "") + ". Освободить сразу: пользователь нажимает в окошке расширения «Убрать руки», потом снова «Впустить».");
     }
     throw new Error("мостик не смог запуститься: " + e.code);
   });
@@ -271,7 +273,7 @@ function touch() {
 function release() {
   if (!listening) return;
   log(`${IDLE_MS / 60000} мин без команд — отпускаю Safari`);
-  for (const [, p] of pending) { clearTimeout(p.timer); p.reject(new Error("мостик отпустил Safari")); }
+  for (const [, p] of pending) { clearTimeout(p.timer); p.reject(new Error("мостик отпустил " + extBrowser)); }
   pending.clear();
   if (ext) wsClose(ext);
   ext = null;
@@ -286,12 +288,12 @@ async function callExtension(cmd, args) {
   await acquire();
   // расширение подключается само (опрашивает раз в ≤10 с) — ждём до 15 с
   for (let i = 0; !ext && i < 60; i++) await new Promise((r) => setTimeout(r, 250));
-  if (!ext) throw new Error("Safari не на связи: открой Safari и проверь, что расширение «Safari Hands» включено");
+  if (!ext) throw new Error("браузер не на связи: открой Safari или Firefox и проверь, что расширение «Safari Hands» включено");
   touch();
   const id = nextId++;
   try {
     return await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { pending.delete(id); reject(new Error("Safari не ответил за 20 с")); }, CALL_TIMEOUT_MS);
+      const timer = setTimeout(() => { pending.delete(id); reject(new Error(extBrowser + " не ответил за 20 с")); }, CALL_TIMEOUT_MS);
       pending.set(id, { resolve, reject, timer });
       wsSend(ext, { type: "call", id, cmd, args });
     });
@@ -338,7 +340,7 @@ async function handle(msg) {
         protocolVersion: (params && params.protocolVersion) || "2025-06-18",
         capabilities: { tools: {} },
         serverInfo: { name: "safari-hands", version: VERSION },
-        instructions: "Руки Claude в Safari пользователя. Госсайты (Госуслуги, налоги) открывает только сам пользователь мастер-паролем на 30 минут; банки, платёжки и менеджеры паролей закрыты навсегда. Кнопки оплаты руки не жмут. Письма и обращения отправлять только после «да» пользователя в чате. Safari берётся на первой команде и сам отпускается через 15 минут без команд — тогда им может пользоваться другой чат.",
+        instructions: "Руки Claude в браузере пользователя (Safari или Firefox). Госсайты (Госуслуги, налоги) открывает только сам пользователь мастер-паролем на 30 минут; банки, платёжки и менеджеры паролей закрыты навсегда. Кнопки оплаты руки не жмут. Письма и обращения отправлять только после «да» пользователя в чате. Safari берётся на первой команде и сам отпускается через 15 минут без команд — тогда им может пользоваться другой чат.",
       });
     case "ping":
       return reply(id, {});
