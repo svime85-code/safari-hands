@@ -227,6 +227,21 @@ var HANDS_VERSION = "1.0.0";
     }
     return false;
   }
+  // Кружок-счётчик внутри строки (Telegram, WhatsApp, мессенджеры): класс badge/counter/unread и цифра > 0.
+  const BADGE_CLASS = /badge|counter|unread/i;
+  function badgeCount(el) {
+    let k = 0;
+    for (const x of el.querySelectorAll("*")) {
+      if (++k > 80) break;
+      const cls = typeof x.className === "string" ? x.className : (x.getAttribute && x.getAttribute("class")) || "";
+      if (!BADGE_CLASS.test(cls)) continue;
+      const t = (x.textContent || "").trim();
+      if (!/^\d{1,5}\+?$/.test(t) || parseInt(t, 10) < 1) continue;
+      if (!x.getClientRects().length) continue;
+      return parseInt(t, 10);
+    }
+    return 0;
+  }
   function maxWeight(el) {
     let w = 0, k = 0;
     for (const x of [el, ...el.querySelectorAll("*")]) {
@@ -243,6 +258,8 @@ var HANDS_VERSION = "1.0.0";
     for (const [el, d] of pairs) {
       if (el.tagName !== "A" || !d.href) continue;
       if (unreadHint(el)) d.unread = true;
+      const n = badgeCount(el);
+      if (n) { d.unread = true; d.unreadCount = n; }
       const shape = d.href.replace(/[?#].*$/, "").replace(/\d+/g, "#");
       if (!groups.has(shape)) groups.set(shape, []);
       groups.get(shape).push([el, d]);
@@ -255,6 +272,48 @@ var HANDS_VERSION = "1.0.0";
     }
   }
 
+  // Медиа на экране (стикеры, фото, видео, голосовые): у них нет текста, поэтому описываем отдельно.
+  const MEDIA_KIND = [[/sticker/i, "стикер"], [/voice|ptt/i, "голосовое"], [/(^|[^a-z])round([^a-z]|$)|RoundVideo|round-?video/i, "кружок"], [/gif/i, "гиф"],
+    [/video/i, "видео"], [/photo|picture|image|media/i, "фото"], [/audio/i, "аудио"], [/document|attachment/i, "файл"]];
+  const MEDIA_SKIP = /avatar|emoji|icon|logo|profile-photo|userpic|background|wallpaper/i;
+  const MEDIA_BOX = /message|bubble|msg|post/i;
+  const clsOf = (n) => typeof n.className === "string" ? n.className : (n.getAttribute && n.getAttribute("class")) || "";
+  function mediaList() {
+    const out = [], seen = new Set(), taken = [];
+    for (const el of document.querySelectorAll("img,video,canvas,audio,[class*=voice],[class*=Voice],[class*=sticker],[class*=Sticker]")) {
+      if (out.length >= 20) break;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+      let kind = null, skip = false, inBox = false;
+      for (let p = el, i = 0; p && i < 7; p = p.parentElement, i++) {
+        const c = clsOf(p);
+        if (MEDIA_SKIP.test(c)) { skip = true; break; }
+        if (!kind) for (const [re, k] of MEDIA_KIND) if (re.test(c)) { kind = k; break; }
+        if (MEDIA_BOX.test(c)) inBox = true;
+      }
+      if (skip || !kind && !inBox) continue;
+      if (kind !== "голосовое" && kind !== "аудио" && (r.width < 64 || r.height < 64)) continue;
+      if (taken.some((t) => t.contains(el) || el.contains(t))) continue; // одно сообщение — одна запись
+      kind = kind || (el.tagName === "VIDEO" ? "видео" : "картинка");
+      const sound = kind === "голосовое" || kind === "аудио";
+      const dur = sound ? ((el.innerText || "").match(/\b\d{1,2}:\d{2}\b/) || [""])[0] : "";
+      let box = sound ? el.parentElement : el, time = "";
+      for (let i = 0; box && i < 8; i++, box = box.parentElement) {
+        const m = (box.innerText || "").match(/\b\d{1,2}:\d{2}\b/g);
+        if (m) { time = m[m.length - 1]; break; }
+      }
+      const key = box || el;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      taken.push(el);
+      const img = el.matches("img,video,canvas,audio") ? el : el.querySelector("img[alt],[aria-label]");
+      const src = img || el;
+      const label = (src.getAttribute("alt") || src.getAttribute("aria-label") || src.getAttribute("title") || "").trim().slice(0, 60);
+      out.push(Object.assign({ kind }, label ? { label } : {}, dur ? { duration: dur } : {}, time ? { time } : {}));
+    }
+    return out;
+  }
+
   function readPage() {
     let text = (document.body ? document.body.innerText : "").replace(/\n{3,}/g, "\n\n");
     const truncated = text.length > MAX_TEXT;
@@ -264,7 +323,9 @@ var HANDS_VERSION = "1.0.0";
     try { markUnread(els.map((el, i) => [el, nodes[i]])); } catch (e) {}
     const unread = nodes.filter((d) => d.unread).length;
     const fileInputs = [...document.querySelectorAll("input[type=file]")].slice(0, 20).map((el) => ({ ref: refOf(el), role: "file", name: nameOf(el) || "поле для файла", accept: el.accept || "", multiple: !!el.multiple }));
-    return { title: document.title, url: location.href, headings: headings(), unreadMarked: unread, text, truncated, elements: nodes, fileInputs };
+    let media = [];
+    try { media = mediaList(); } catch (e) {}
+    return Object.assign({ title: document.title, url: location.href, headings: headings(), unreadMarked: unread, text, truncated, elements: nodes, fileInputs }, media.length ? { media } : {});
   }
 
   function find(query) {
