@@ -208,14 +208,15 @@ async function onPage(tab, cmd, args) {
   if (!PAGE_CMDS.includes(cmd)) throw new Error("нет такой команды на странице: " + cmd);
   let res;
   try {
-    await browser.tabs.executeScript(tab.id, { file: "locks.js" });
-    await browser.tabs.executeScript(tab.id, { file: "content.js" });
+    // runAt document_end: руки ждут только готовый DOM, а не всю загрузку (Firefox по умолчанию ждёт картинки и рекламу).
+    await browser.tabs.executeScript(tab.id, { file: "locks.js", runAt: "document_end" });
+    await browser.tabs.executeScript(tab.id, { file: "content.js", runAt: "document_end" });
     // В код идут только имя команды из списка выше и JSON с данными — чужой JS сюда не попадает.
     // Страница сама сверяет: тот ли это сайт, что мы проверили (защита от гонки «перешёл на почту
     // между проверкой и командой»), и пущена ли почта именно пользователем на этом сайте.
     const a = state.allowed.get(tab.id);
     const ctx = { host: hostOf(tab.url), unlocked: isUnlocked(), mailHost: a && a.by === "user" ? a.site : "" };
-    res = await browser.tabs.executeScript(tab.id, { code: `window.__handsRun(${JSON.stringify(cmd)}, ${JSON.stringify(args || {})}, ${JSON.stringify(ctx)});` });
+    res = await browser.tabs.executeScript(tab.id, { code: `window.__handsRun(${JSON.stringify(cmd)}, ${JSON.stringify(args || {})}, ${JSON.stringify(ctx)});`, runAt: "document_end" });
   } catch (e) {
     throw new Error(`Safari не пускает меня на ${hostOf(tab.url)}: нажми значок расширения на этой вкладке (${String(e.message || e)})`);
   }
