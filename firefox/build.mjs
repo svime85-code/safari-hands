@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+// Собрать расширение для Firefox из общей папки extension/ в build/firefox/.
+// Код тот же, что у Safari; меняется только манифест:
+//   - id для Firefox (нужен native messaging),
+//   - доступ к страницам <all_urls>: без него Firefox не даёт executeScript и снимок экрана.
+//     Какие сайты на самом деле доступны, решают ворота расширения (впущенные вкладки + замки).
+// Дальше: about:debugging → «Этот Firefox» → «Загрузить временное дополнение» → build/firefox/manifest.json
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const GECKO_ID = "safari-hands@svime85-code.github.io";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const src = path.join(root, "extension");
+const out = path.join(root, "build", "firefox");
+
+fs.rmSync(out, { recursive: true, force: true });
+fs.cpSync(src, out, { recursive: true });
+
+const mf = JSON.parse(fs.readFileSync(path.join(out, "manifest.json"), "utf8"));
+mf.name = "Safari Hands for Firefox";
+mf.short_name = "Hands";
+mf.browser_specific_settings = { gecko: { id: GECKO_ID, strict_min_version: "115.0" } };
+if (!mf.permissions.includes("<all_urls>")) mf.permissions.push("<all_urls>");
+fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(mf, null, 2) + "\n");
+
+console.log("Готово:", path.relative(root, out), "· версия", mf.version, "· id", GECKO_ID);

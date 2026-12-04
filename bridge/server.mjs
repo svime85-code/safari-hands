@@ -166,9 +166,10 @@ server.on("upgrade", (req, sock) => {
   const origin = String(req.headers.origin || "");
   const key = req.headers["sec-websocket-key"];
   const remote = sock.remoteAddress;
-  // Только локальные подключения и только от расширения Safari.
-  // Origin запоминаем, но после переустановки расширения Safari выдаёт новый — тогда пускаем по верному токену и запоминаем заново.
-  if (!(remote === "127.0.0.1" || remote === "::ffff:127.0.0.1") || !origin.startsWith("safari-web-extension://") || !key) {
+  // Только локальные подключения и только от расширения (Safari или Firefox).
+  // Origin запоминаем, но после переустановки расширения браузер выдаёт новый — тогда пускаем по верному токену и запоминаем заново.
+  const extOrigin = origin.startsWith("safari-web-extension://") || origin.startsWith("moz-extension://");
+  if (!(remote === "127.0.0.1" || remote === "::ffff:127.0.0.1") || !extOrigin || !key) {
     log("отказ: чужое подключение", "origin=" + (origin || "-"));
     sock.end("HTTP/1.1 403 Forbidden\r\n\r\n");
     return;

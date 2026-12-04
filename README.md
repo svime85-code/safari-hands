@@ -57,6 +57,19 @@ Claude Code ──stdio(MCP)──▶ bridge/server.mjs ──WebSocket 127.0.0.
 - **Готовое приложение для других** без Xcode требует платного Apple Developer Program (99 $ в год). С ним приложение подписывается Developer ID и проходит нотаризацию. Safari 18.4 и новее принимает такие расширения вне App Store. Второй путь — Mac App Store.
 - Без подписи остаётся только режим разработчика Safari («Разрешить неподписанные расширения»), а он сбрасывается при каждом перезапуске Safari.
 
+### Firefox (бета)
+
+Тот же код расширения и тот же мостик работают в Firefox 115+ на macOS и Linux. Xcode и Apple ID не нужны.
+
+1. Собрать расширение и прописать native-хост (только файлы в домашней папке):
+   ```bash
+   ./firefox/install.sh
+   ```
+2. Firefox → `about:debugging` → «Этот Firefox» → «Загрузить временное дополнение…» → `build/firefox/manifest.json`. Временное дополнение пропадает после перезапуска Firefox; постоянная установка будет, когда дополнение пройдёт подпись Mozilla.
+3. Шаг 3 из установки выше (`claude mcp add …`) тот же самый.
+
+Native-хост (`firefox/native-host.mjs`) заменяет приложение-контейнер Safari и умеет только одно: отдать расширению порт и токен из `~/.config/safari-hands/bridge.json`. Windows пока не поддерживается установщиком.
+
 ### Пример правила для `CLAUDE.md`
 
 ```
@@ -123,6 +136,19 @@ You need macOS with Safari 17+, Xcode, Node 18+ and Claude Code.
 - **Building it yourself** works with a free Apple ID. Safari accepts an extension signed with your own Apple Development certificate on your own Mac, with no "Allow unsigned extensions" needed.
 - **Shipping a ready-made app** to others needs the paid Apple Developer Program ($99/year). Use Developer ID signing plus notarization, which Safari 18.4+ accepts outside the App Store, or publish on the Mac App Store.
 - Without a signature, the only option is Safari's developer setting "Allow unsigned extensions", which resets every time Safari restarts.
+
+### Firefox (beta)
+
+The same extension code and bridge run in Firefox 115+ on macOS and Linux. No Xcode or Apple ID needed.
+
+1. Build the extension and register the native host (writes only to your home folder):
+   ```bash
+   ./firefox/install.sh
+   ```
+2. Firefox → `about:debugging` → "This Firefox" → "Load Temporary Add-on…" → `build/firefox/manifest.json`. A temporary add-on is removed when Firefox restarts; a permanent install will come once the add-on is signed by Mozilla.
+3. Step 3 above (`claude mcp add …`) is the same.
+
+The native host (`firefox/native-host.mjs`) replaces the Safari container app and does one thing only: it hands the extension the port and token from `~/.config/safari-hands/bridge.json`. The installer doesn't support Windows yet.
 
 ## Limitations
 

@@ -4,7 +4,7 @@
 // Три ворот на каждую команду со страницей:
 //   1) вкладка в списке «впущенных» (пользователь нажал «Впустить», или вкладку открыл сам Claude);
 //   2) адрес не под замком (locks.js);
-//   3) Safari сам дал доступ к сайту (иначе executeScript не сработает).
+//   3) браузер сам дал доступ к сайту (иначе executeScript не сработает).
 "use strict";
 
 const state = {
@@ -335,11 +335,15 @@ async function runCommand(cmd, args) {
 
 // ---------- связь с мостиком ----------
 
+// Firefox (есть getBrowserInfo) зовёт native-хост по имени из манифеста хоста (firefox/install.sh),
+// в Safari имя игнорируется — сообщение идёт в приложение-контейнер.
+const IS_FIREFOX = typeof browser.runtime.getBrowserInfo === "function";
+const NATIVE_HOST = IS_FIREFOX ? "safari_hands" : "org.example.safari-hands";
+
 async function askBridgeFromApp() {
-  // В Safari первый аргумент игнорируется: сообщение идёт в наше приложение-контейнер.
   // Ответ приложения бывает, что не приходит никогда — ждём не дольше 5 с, иначе связь залипает навсегда.
   const resp = await Promise.race([
-    browser.runtime.sendNativeMessage("org.example.safari-hands", { cmd: "bridge" }),
+    browser.runtime.sendNativeMessage(NATIVE_HOST, { cmd: "bridge" }),
     new Promise((_, rej) => setTimeout(() => rej(new Error("нет ответа за 5 с")), 5000)),
   ]);
   if (!resp || !resp.port || !resp.token) { if (resp && resp.error && resp.error !== "нет мостика") throw new Error(resp.error); return null; }
