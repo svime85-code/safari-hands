@@ -59,7 +59,7 @@ Claude Code ──stdio(MCP)──▶ bridge/server.mjs ──WebSocket 127.0.0.
 
 ### Firefox (бета)
 
-Тот же код расширения и тот же мостик работают в Firefox 115+ на macOS и Linux (проверено на Firefox 161, macOS). Xcode и Apple ID не нужны.
+Тот же код расширения и тот же мостик работают в Firefox 140+ на macOS и Linux (проверено на Firefox 161, macOS). Xcode и Apple ID не нужны.
 
 1. Собрать расширение и прописать native-хост (только файлы в домашней папке):
    ```bash
@@ -139,7 +139,7 @@ You need macOS with Safari 17+, Xcode, Node 18+ and Claude Code.
 
 ### Firefox (beta)
 
-The same extension code and bridge run in Firefox 115+ on macOS and Linux (tested on Firefox 161, macOS). No Xcode or Apple ID needed.
+The same extension code and bridge run in Firefox 140+ on macOS and Linux (tested on Firefox 161, macOS). No Xcode or Apple ID needed.
 
 1. Build the extension and register the native host (writes only to your home folder):
    ```bash

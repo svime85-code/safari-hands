@@ -21,7 +21,10 @@ fs.cpSync(src, out, { recursive: true });
 const mf = JSON.parse(fs.readFileSync(path.join(out, "manifest.json"), "utf8"));
 mf.name = "Safari Hands for Firefox";
 mf.short_name = "Hands";
-mf.browser_specific_settings = { gecko: { id: GECKO_ID, strict_min_version: "115.0" } };
+// Честно: текст впущенных страниц и их адреса/заголовки уходят мостику и дальше в Claude.
+// Firefox показывает это при установке. Ключ понимают Firefox 140+.
+mf.browser_specific_settings = { gecko: { id: GECKO_ID, strict_min_version: "140.0",
+  data_collection_permissions: { required: ["websiteContent", "browsingActivity"] } } };
 if (!mf.permissions.includes("<all_urls>")) mf.permissions.push("<all_urls>");
 fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(mf, null, 2) + "\n");
 
