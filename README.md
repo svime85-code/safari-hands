@@ -65,7 +65,7 @@ Claude Code ──stdio(MCP)──▶ bridge/server.mjs ──WebSocket 127.0.0.
    ```bash
    ./firefox/install.sh
    ```
-2. Firefox → `about:debugging` → «Этот Firefox» → «Загрузить временное дополнение…» → `build/firefox/manifest.json`. В Firefox дополнение называется «Hands for Claude Code». Временное дополнение пропадает после перезапуска Firefox; постоянная установка будет, когда дополнение пройдёт подпись Mozilla.
+2. Firefox → `about:debugging` → «Этот Firefox» → «Загрузить временное дополнение…» → `build/firefox/manifest.json`. В Firefox дополнение называется «Руки для Claude Code». Временное дополнение пропадает после перезапуска Firefox; постоянная установка будет, когда дополнение пройдёт подпись Mozilla.
 3. Шаг 3 из установки выше (`claude mcp add …`) тот же самый.
 
 Native-хост (`firefox/native-host.mjs`) заменяет приложение-контейнер Safari и умеет только одно: отдать расширению порт и токен из `~/.config/safari-hands/bridge.json`. Windows пока не поддерживается установщиком.
@@ -145,7 +145,7 @@ The same extension code and bridge run in Firefox 140+ on macOS and Linux (teste
    ```bash
    ./firefox/install.sh
    ```
-2. Firefox → `about:debugging` → "This Firefox" → "Load Temporary Add-on…" → `build/firefox/manifest.json`. In Firefox the add-on is called "Hands for Claude Code". A temporary add-on is removed when Firefox restarts; a permanent install will come once the add-on is signed by Mozilla.
+2. Firefox → `about:debugging` → "This Firefox" → "Load Temporary Add-on…" → `build/firefox/manifest.json`. In Firefox the add-on is called "Руки для Claude Code" (Hands for Claude Code). A temporary add-on is removed when Firefox restarts; a permanent install will come once the add-on is signed by Mozilla.
 3. Step 3 above (`claude mcp add …`) is the same.
 
 The native host (`firefox/native-host.mjs`) replaces the Safari container app and does one thing only: it hands the extension the port and token from `~/.config/safari-hands/bridge.json`. The installer doesn't support Windows yet.

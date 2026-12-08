@@ -20,9 +20,9 @@ fs.cpSync(src, out, { recursive: true });
 
 const mf = JSON.parse(fs.readFileSync(path.join(out, "manifest.json"), "utf8"));
 // В Firefox — понятное имя: «Safari» в названии путает тех, кто не знает проект.
-mf.name = "Hands for Claude Code";
+mf.name = "Руки для Claude Code";
 mf.short_name = "Hands";
-mf.description = "Let Claude Code use your Firefox — only on tabs you allow. Banks, payments and password managers are always blocked.";
+mf.description = "Руки Claude Code в Firefox: только разрешённые вкладки, без паролей, банков и карт.";
 // Честно: текст впущенных страниц и их адреса/заголовки уходят мостику и дальше в Claude.
 // Firefox показывает это при установке. Ключ понимают Firefox 140+.
 mf.browser_specific_settings = { gecko: { id: GECKO_ID, strict_min_version: "140.0",
