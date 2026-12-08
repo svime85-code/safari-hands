@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
+<div id="mainCol" class="col">
   <div class="top"><h1 id="title">Claude</h1><button id="gear" class="gear" title="Настройки" aria-label="Настройки">⚙ Настройки</button></div>
   <p class="row">Связь: <b id="status">…</b></p>
   <p class="row" id="site"></p>
@@ -29,7 +30,9 @@
   </div>
   <p class="flash" id="flash"></p>
   <p class="hint" id="count"></p>
-  <div id="settings" class="settings" hidden>
+  <p class="hint" id="offHint">Выключить совсем: Safari → Настройки → Расширения → снять галку.</p>
+</div>
+  <div id="settings" class="settings col" hidden>
     <label class="row">Как зовут
       <input id="name" maxlength="24" autocomplete="off">
     </label>
@@ -43,7 +46,6 @@
     <button id="feedback">Написать предложение или замечание</button>
     <p class="hint" id="version"></p>
   </div>
-  <p class="hint" id="offHint">Выключить совсем: Safari → Настройки → Расширения → снять галку.</p>
   <script src="popup.js"></script>
 </body>
 </html>

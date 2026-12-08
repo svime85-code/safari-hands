@@ -1,6 +1,7 @@
 "use strict";
 const DEFAULT_NAME = "Claude";
 const $ = (id) => document.getElementById(id);
+if (typeof browser.runtime.getBrowserInfo === "function") document.body.classList.add("ff");
 let NAME = DEFAULT_NAME;
 
 // Надписи под браузер: в Firefox — «Firefox» и его меню вместо «Safari».
