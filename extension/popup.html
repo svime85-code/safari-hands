@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1 id="title">Claude</h1>
+  <div class="top"><h1 id="title">Claude</h1><button id="gear" class="gear" title="Настройки" aria-label="Настройки">⚙ Настройки</button></div>
   <p class="row">Связь: <b id="status">…</b></p>
   <p class="row" id="site"></p>
   <button id="allow" hidden></button>
@@ -29,9 +29,20 @@
   </div>
   <p class="flash" id="flash"></p>
   <p class="hint" id="count"></p>
-  <label class="row">Как зовут
-    <input id="name" maxlength="24" autocomplete="off">
-  </label>
+  <div id="settings" class="settings" hidden>
+    <label class="row">Как зовут
+      <input id="name" maxlength="24" autocomplete="off">
+    </label>
+    <p class="row"><b>Память сайтов</b></p>
+    <p class="hint">Запоминаю только по твоей кнопке и только устройство сайта: где поиск, поле и кнопки. Текст страниц и переписка не сохраняются. Хранится в этом браузере, никуда не отправляется.</p>
+    <button id="remember" hidden></button>
+    <div id="memoList"></div>
+    <button id="showMemo">Показать, что записано</button>
+    <pre id="memoDump" class="dump" hidden></pre>
+    <button id="forgetAll">Забыть все сайты</button>
+    <button id="feedback">Написать предложение или замечание</button>
+    <p class="hint" id="version"></p>
+  </div>
   <p class="hint" id="offHint">Выключить совсем: Safari → Настройки → Расширения → снять галку.</p>
   <script src="popup.js"></script>
 </body>

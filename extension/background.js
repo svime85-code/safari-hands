@@ -208,7 +208,7 @@ function waitLoaded(tabId, ms = 15000) {
 // Вставить руки на страницу и передать команду.
 async function onPage(tab, cmd, args) {
   await gate(tab);
-  const PAGE_CMDS = ["ping", "read_page", "find", "click", "click_text", "type", "scroll", "upload"];
+  const PAGE_CMDS = ["ping", "read_page", "find", "click", "click_text", "type", "scroll", "upload", "survey"];
   if (!PAGE_CMDS.includes(cmd)) throw new Error("нет такой команды на странице: " + cmd);
   let res;
   try {
@@ -228,6 +228,39 @@ async function onPage(tab, cmd, args) {
   if (!r) throw new Error("страница не ответила");
   if (r.error) throw new Error(r.error);
   return r.result;
+}
+
+// ---------- память сайтов ----------
+// Памятка — устройство сайта (подписи полей и управляющих кнопок), чтобы чат не искал их каждый раз.
+// Пишется только по кнопке пользователя «Запомнить этот сайт», хранится в браузере (storage.local),
+// никуда не отправляется. Текста страниц и переписки в ней нет.
+async function getMemos() {
+  const { memos } = await browser.storage.local.get("memos");
+  return memos && typeof memos === "object" ? memos : {};
+}
+async function memoFor(url) {
+  const host = hostOf(url);
+  return host ? (await getMemos())[host] || null : null;
+}
+async function withMemo(tab, result) {
+  const m = await memoFor(tab.url);
+  if (m && result && typeof result === "object") {
+    result.memo = { note: "памятка этого сайта (запомнил пользователь): ищи эти поля и кнопки по имени через find",
+      fields: m.fields, buttons: m.buttons };
+  }
+  return result;
+}
+
+async function rememberTab(tab) {
+  if (locked(tab.url)) return "✗ Сайты под замком не запоминаю";
+  if (!isAllowed(tab)) return "✗ Сначала впусти меня на эту вкладку — тогда смогу её осмотреть";
+  try {
+    const sv = await onPage(tab, "survey", {});
+    const memos = await getMemos();
+    memos[hostOf(tab.url)] = { fields: sv.fields, buttons: sv.buttons, saved: Date.now() };
+    await browser.storage.local.set({ memos });
+    return `✓ Запомнил ${hostOf(tab.url)}: полей ${sv.fields.length}, кнопок ${sv.buttons.length}`;
+  } catch (e) { return "✗ Не вышло: " + e.message; }
 }
 
 // ---------- команды ----------
@@ -291,7 +324,7 @@ const COMMANDS = {
   },
 
   async ping({ tabId }) { return onPage(await getTab(tabId), "ping", {}); },
-  async read_page({ tabId }) { return onPage(await getTab(tabId), "read_page", {}); },
+  async read_page({ tabId }) { const t = await getTab(tabId); return withMemo(t, await onPage(t, "read_page", {})); },
   async find({ tabId, query }) { return onPage(await getTab(tabId), "find", { query }); },
   async click({ tabId, ref }) { return onPage(await getTab(tabId), "click", { ref }); },
   async upload({ tabId, ref, text, files }) {
@@ -492,6 +525,24 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         relock();
         flash = "✓ Замки закрыты";
         break;
+      case "remember":
+        if (!tab || tab.id !== msg.tabId) { flash = "✗ Вкладка сменилась — открой окошко заново"; break; }
+        flash = await rememberTab(tab);
+        break;
+      case "forget": {
+        const memos = await getMemos();
+        delete memos[msg.host];
+        await browser.storage.local.set({ memos });
+        flash = `✓ Забыл ${msg.host}`;
+        break;
+      }
+      case "forget_all":
+        await browser.storage.local.set({ memos: {} });
+        flash = "✓ Забыл все сайты";
+        break;
+      case "feedback":
+        await browser.tabs.create({ url: "https://github.com/svime85-code/safari-hands/issues/new" });
+        break;
     }
     return {
       status: state.status + (state.status !== "на связи" && state.why ? ` (${state.why})` : ""),
@@ -502,6 +553,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       unlockedUntil: isUnlocked() ? master.until : 0,
       tabCount: (await browser.tabs.query({})).length,
       lockedCount: (await browser.tabs.query({})).filter((x) => locked(x.url)).length,
+      memos: await getMemos(),
     };
   })();
 });

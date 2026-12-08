@@ -57,6 +57,10 @@ Claude Code ──stdio(MCP)──▶ bridge/server.mjs ──WebSocket 127.0.0.
 - **Готовое приложение для других** без Xcode требует платного Apple Developer Program (99 $ в год). С ним приложение подписывается Developer ID и проходит нотаризацию. Safari 18.4 и новее принимает такие расширения вне App Store. Второй путь — Mac App Store.
 - Без подписи остаётся только режим разработчика Safari («Разрешить неподписанные расширения»), а он сбрасывается при каждом перезапуске Safari.
 
+### Память сайтов
+
+В окошке расширения есть «⚙ Настройки». Там можно нажать «Запомнить этот сайт». Руки запишут только устройство сайта: подписи полей (например, «Найти», «Сообщение») и управляющих кнопок («Отправить сообщение»). Текст страниц, переписка, время, адреса и номера не сохраняются. Памятка хранится в этом браузере (storage расширения) и никуда не отправляется. Чат получает её вместе с `read_page`. Забыть один сайт или все сразу можно там же, а кнопка «Показать, что записано» показывает всё целиком.
+
 ### Firefox (бета)
 
 Тот же код расширения и тот же мостик работают в Firefox 140+ на macOS и Linux (проверено на Firefox 161, macOS). Xcode и Apple ID не нужны.
@@ -136,6 +140,10 @@ You need macOS with Safari 17+, Xcode, Node 18+ and Claude Code.
 - **Building it yourself** works with a free Apple ID. Safari accepts an extension signed with your own Apple Development certificate on your own Mac, with no "Allow unsigned extensions" needed.
 - **Shipping a ready-made app** to others needs the paid Apple Developer Program ($99/year). Use Developer ID signing plus notarization, which Safari 18.4+ accepts outside the App Store, or publish on the Mac App Store.
 - Without a signature, the only option is Safari's developer setting "Allow unsigned extensions", which resets every time Safari restarts.
+
+### Site memory
+
+The extension popup has "⚙ Settings" with a "Remember this site" button. The hands store only the site's layout: labels of fields (e.g. "Search", "Message") and of control buttons ("Send message"). Page text, messages, times, addresses and numbers are never stored. The memo stays in this browser (extension storage) and is never sent anywhere; the chat receives it together with `read_page`. You can forget one site or all of them there, and "Show what is stored" shows everything.
 
 ### Firefox (beta)
 

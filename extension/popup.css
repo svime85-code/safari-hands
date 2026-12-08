@@ -16,3 +16,12 @@ button.main, button.pressed { background: #2f6fe4; border-color: #2f6fe4; color:
 [hidden] { display: none !important; }  /* иначе button{display:block} перебивает hidden */
 .master { border-top: 1px solid #48484a; border-bottom: 1px solid #48484a; margin: 10px 0; padding: 6px 0; }
 .master input { margin: 6px 0; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.top h1 { margin: 0; }
+button.gear { width: auto; margin: 0; padding: 4px 8px; font-size: 12px; }
+.settings { border-top: 1px solid #48484a; margin-top: 10px; padding-top: 6px; }
+.memo { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 4px 0; }
+.memo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.memo button { width: auto; margin: 0; padding: 3px 8px; font-size: 11px; }
+.dump { white-space: pre-wrap; font: 11px ui-monospace, monospace; background: #2c2c2e; border: 1px solid #8e8e93; border-radius: 6px;
+  padding: 6px; max-height: 160px; overflow: auto; color: #ffffff; }

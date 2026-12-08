@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Safari Hands",
   "short_name": "Safari Hands",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Руки Claude в Safari: только разрешённые сайты, без паролей и карт.",
   "default_locale": "ru",
   "icons": {

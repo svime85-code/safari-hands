@@ -54,6 +54,44 @@ function render(st) {
   $("allowAll").textContent = all ? `✓ ${NAME} во всех вкладках (нажми — выйти)` : `Впустить ${NAME} во все вкладки`;
   $("allowAll").dataset.on = all ? "1" : "";
   $("count").textContent = st ? `Впущен на вкладок: ${st.allowedCount}. Под замком — никогда.` : "";
+  renderMemos(st);
+}
+
+// ⚙ Настройки: имя, память сайтов, версия, отзыв.
+let MEMOS = {};
+function renderMemos(st) {
+  if (!st) return;
+  MEMOS = st.memos || {};
+  const t = st.tab;
+  const host = t && t.web && !t.locked ? t.site : "";
+  $("remember").hidden = !host;
+  if (host) {
+    const has = !!MEMOS[host];
+    $("remember").textContent = has ? `✓ ${host} запомнен (нажми — забыть)` : `Запомнить этот сайт (${host})`;
+    $("remember").classList.toggle("main", has);
+    $("remember").dataset.on = has ? "1" : "";
+  }
+  const list = $("memoList");
+  list.textContent = "";
+  const hosts = Object.keys(MEMOS).sort();
+  if (!hosts.length) {
+    const p = document.createElement("p"); p.className = "hint"; p.textContent = "Пока ни одного сайта не запомнил.";
+    list.appendChild(p);
+  }
+  for (const h of hosts) {
+    const row = document.createElement("div"); row.className = "memo";
+    const name = document.createElement("span"); name.textContent = h;
+    const x = document.createElement("button"); x.textContent = "✕ забыть"; x.title = "Забыть " + h;
+    x.addEventListener("click", async () => { pressed(x); render(await browser.runtime.sendMessage({ popup: true, type: "forget", host: h }).catch(() => null)); });
+    row.append(name, x); list.appendChild(row);
+  }
+  $("forgetAll").hidden = $("showMemo").hidden = !hosts.length;
+  if (!$("memoDump").hidden) $("memoDump").textContent = dump();
+}
+function dump() {
+  return Object.entries(MEMOS).map(([h, m]) =>
+    h + "\n  поля: " + (m.fields || []).map((f) => f.name).join(" · ") +
+    "\n  кнопки: " + (m.buttons || []).map((b) => b.name).join(" · ")).join("\n\n") || "пусто";
 }
 
 let SHOWN = null; // вкладка, которую окошко показало (id и сайт) — её и пускаем/выгоняем
@@ -96,6 +134,36 @@ $("name").addEventListener("input", async (e) => {
   await browser.storage.local.set({ name: NAME });
   await ask("state");
 });
+
+$("gear").addEventListener("click", () => {
+  const open = $("settings").hidden;
+  $("settings").hidden = !open;
+  $("gear").classList.toggle("main", open);
+  $("gear").textContent = open ? "✓ Настройки" : "⚙ Настройки";
+});
+$("remember").addEventListener("click", async () => {
+  pressed($("remember"));
+  if ($("remember").dataset.on) { render(await browser.runtime.sendMessage({ popup: true, type: "forget", host: SHOWN && SHOWN.site }).catch(() => null)); return; }
+  $("flash").textContent = "осматриваю сайт…";
+  await ask("remember");
+});
+$("showMemo").addEventListener("click", () => {
+  const show = $("memoDump").hidden;
+  $("memoDump").hidden = !show;
+  $("showMemo").textContent = show ? "Скрыть записанное" : "Показать, что записано";
+  if (show) $("memoDump").textContent = dump();
+});
+$("forgetAll").addEventListener("click", async () => {
+  if (!$("forgetAll").dataset.sure) {
+    $("forgetAll").dataset.sure = "1"; $("forgetAll").textContent = "Точно забыть все? Нажми ещё раз";
+    setTimeout(() => { delete $("forgetAll").dataset.sure; $("forgetAll").textContent = "Забыть все сайты"; }, 4000);
+    return;
+  }
+  pressed($("forgetAll")); await ask("forget_all");
+  delete $("forgetAll").dataset.sure; $("forgetAll").textContent = "Забыть все сайты";
+});
+$("feedback").addEventListener("click", async () => { pressed($("feedback")); await ask("feedback"); window.close(); });
+$("version").textContent = "Версия " + browser.runtime.getManifest().version;
 
 $("mSave").addEventListener("click", async () => {
   pressed($("mSave"));

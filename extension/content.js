@@ -4,7 +4,7 @@
 
 // Руки определяются заново при каждой вставке (так надёжнее после перезагрузок страницы).
 // Команду фон передаёт вызовом window.__handsRun(cmd, args) — только данные, без чужого кода.
-var HANDS_VERSION = "1.0.0";
+var HANDS_VERSION = "1.2.0";
 {
   window.__handsHands = HANDS_VERSION;
 
@@ -353,6 +353,33 @@ var HANDS_VERSION = "1.0.0";
     return { elements: out, text: hits };
   }
 
+  // ---- памятка сайта: только устройство (поля и управляющие кнопки), без текста страницы ----
+  // Пишется по кнопке пользователя «Запомнить этот сайт». Имена полей — только из подписей (aria-label,
+  // placeholder, label), не из содержимого: в поле может быть черновик сообщения.
+  const CONTROL_WORDS = /(отправ|send|найти|поиск|search|сообщени|message|ответ|reply|прикреп|attach|написать|compose|новое|новый|new|меню|menu|назад|back|закрыть|close|далее|next|сохран|save|настрой|settings|фильтр|filter|эмодзи|emoji|стикер|sticker|голос|voice)/i;
+  function fieldLabel(el) {
+    const s = el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.getAttribute("title") ||
+      (el.labels && el.labels[0] && el.labels[0].innerText) || "";
+    return String(s).replace(/\s+/g, " ").trim().slice(0, 40);
+  }
+  function survey() {
+    const fields = [], buttons = [];
+    const personal = /\d{1,2}:\d{2}|@|\d{5,}/; // время, почта, номера — это уже чьи-то данные, не устройство сайта
+    for (const el of clickables()) {
+      if (isSecretField(el) || el.ownerDocument !== document) continue;
+      const role = roleOf(el);
+      if (/^(input:(text|search|email|url)|textarea|editable|textbox|searchbox|combobox)$/.test(role)) {
+        const name = fieldLabel(el);
+        if (name && !personal.test(name) && !fields.some((f) => f.name === name)) fields.push({ role, name });
+      } else {
+        const name = nameOf(el);
+        if (name && name.length <= 40 && CONTROL_WORDS.test(name) && !personal.test(name) && !isPayButton(el) &&
+            !buttons.some((b) => b.name === name)) buttons.push({ role, name });
+      }
+    }
+    return { fields: fields.slice(0, 10), buttons: buttons.slice(0, 20) };
+  }
+
   // Платёжные кнопки руки не жмут нигде, даже при открытых замках — платит только человек сам.
   const PAY_WORDS = new RegExp("(оплат|заплат|перевести|перевод" + "\\s+(денег|средств)|отправить\\s+перевод|купить|оформить|заказать|оформление\\s+заказа|пополнить|внести\\s+(деньги|средства|платёж|платеж)|" +
     "подтвердить\\s+(платёж|платеж|оплату|перевод|покупку|заказ|списание)|списать|списание|подписаться\\s+за|" + W + "pay" + WE + "|pay\\s*now|checkout|" + W + "buy" + WE +
@@ -528,6 +555,19 @@ var HANDS_VERSION = "1.0.0";
         const subs = [...el.form.querySelectorAll("button[type=submit], input[type=submit], button:not([type]), [role=button]")];
         if (isPayButton(el.form) || subs.some((b) => isPayButton(b))) throw new Error("эта форма — оплата/перевод, отправляет только пользователь сам");
         el.form.requestSubmit ? el.form.requestSubmit() : el.form.submit();
+      } else if (el.tagName === "TEXTAREA" || el.isContentEditable) {
+        // Мессенджеры часто не верят программному Enter (MAX). Если через 0,5 с текст ещё в поле —
+        // жмём ближайшую кнопку «Отправить» рядом с полем (не оплату).
+        const left = () => (el.tagName === "TEXTAREA" ? el.value : el.innerText).trim();
+        setTimeout(() => {
+          if (!left()) return;
+          let box = el.parentElement;
+          for (let i = 0; box && i < 8; i++, box = box.parentElement) {
+            const btn = [...box.querySelectorAll("button, [role=button]")].find((b) => visible(b) && /(отправ|send)/i.test(nameOf(b)) && !isPayButton(b));
+            if (btn) { try { clickElement(btn); } catch (e) {} return; }
+          }
+        }, 500);
+        return { typed: describe(el), note: "Enter нажат; если сайт его не примет — через 0,5 с сам нажму «Отправить» рядом с полем" };
       }
     }
     return { typed: describe(el) };
@@ -567,6 +607,7 @@ var HANDS_VERSION = "1.0.0";
         case "type": r = type(a.ref, a.text, { append: !!a.append, enter: !!a.enter }); break;
         case "scroll": r = scroll(a); break;
         case "upload": r = upload(a.ref, a.files, a.text); break;
+        case "survey": r = survey(); break;
         default: throw new Error("нет такой команды на странице: " + cmd);
       }
       // через executeScript проходят только простые данные
