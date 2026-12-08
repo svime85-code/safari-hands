@@ -68,7 +68,7 @@ function renderMemos(st) {
   $("remember").hidden = !host;
   if (host) {
     const has = !!MEMOS[host];
-    $("remember").textContent = has ? `✓ ${host} запомнен (нажми — забыть)` : `Запомнить этот сайт (${host})`;
+    $("remember").textContent = has ? `✓ Запомнил ${host} (нажми — забыть)` : `Запомнить этот сайт (${host})`;
     $("remember").classList.toggle("main", has);
     $("remember").dataset.on = has ? "1" : "";
   }
