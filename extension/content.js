@@ -4,7 +4,7 @@
 
 // Руки определяются заново при каждой вставке (так надёжнее после перезагрузок страницы).
 // Команду фон передаёт вызовом window.__handsRun(cmd, args) — только данные, без чужого кода.
-var HANDS_VERSION = "1.2.0";
+var HANDS_VERSION = "1.2.3";
 {
   window.__handsHands = HANDS_VERSION;
 
