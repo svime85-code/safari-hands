@@ -60,8 +60,11 @@ function render(st) {
 
 // ⚙ Настройки: имя, память сайтов, версия, отзыв.
 let MEMOS = {};
+const MEMO_SHORT = 3;   // сколько сайтов видно в свёрнутом списке
+let SHOW_ALL = false, LAST_ST = null;
 function renderMemos(st) {
   if (!st) return;
+  LAST_ST = st;
   MEMOS = st.memos || {};
   const t = st.tab;
   const host = t && t.web && !t.locked ? t.site : "";
@@ -74,17 +77,25 @@ function renderMemos(st) {
   }
   const list = $("memoList");
   list.textContent = "";
-  const hosts = Object.keys(MEMOS).sort();
+  // Сначала последние запомненные; видно 3, остальные — по кнопке «Показать все».
+  const hosts = Object.keys(MEMOS).sort((a, b) => ((MEMOS[b] && MEMOS[b].saved) || 0) - ((MEMOS[a] && MEMOS[a].saved) || 0) || a.localeCompare(b));
   if (!hosts.length) {
     const p = document.createElement("p"); p.className = "hint"; p.textContent = "Пока ни одного сайта не запомнил.";
     list.appendChild(p);
   }
-  for (const h of hosts) {
+  for (const h of SHOW_ALL ? hosts : hosts.slice(0, MEMO_SHORT)) {
     const row = document.createElement("div"); row.className = "memo";
     const name = document.createElement("span"); name.textContent = h;
     const x = document.createElement("button"); x.textContent = "✕ забыть"; x.title = "Забыть " + h;
     x.addEventListener("click", async () => { pressed(x); render(await browser.runtime.sendMessage({ popup: true, type: "forget", host: h }).catch(() => null)); });
     row.append(name, x); list.appendChild(row);
+  }
+  if (hosts.length > MEMO_SHORT) {
+    const more = document.createElement("button");
+    more.id = "memoMore";
+    more.textContent = SHOW_ALL ? "Свернуть список" : `Показать все сайты (${hosts.length})`;
+    more.addEventListener("click", () => { SHOW_ALL = !SHOW_ALL; renderMemos(LAST_ST); });
+    list.appendChild(more);
   }
   $("forgetAll").hidden = $("showMemo").hidden = !hosts.length;
   if (!$("memoDump").hidden) $("memoDump").textContent = dump();
