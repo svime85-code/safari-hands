@@ -86,6 +86,10 @@ Native-хост (`firefox/native-host.mjs`) заменяет приложени�
 - Нажатия программные (`isTrusted=false`), поэтому некоторые сайты их не примут.
 - Интерфейс расширения пока только на русском.
 
+## Соседний проект
+
+[Мимо ВПН](https://github.com/svime85-code/safari-split-vpn) — выбранные сайты идут напрямую, мимо ВПН-туннеля: служба, команда и кнопка в Safari.
+
 ## Автор
 
 Придумал, проверял на живой работе и доводил до ума **svime** вместе со своим братаном — **Claude** 🤝
@@ -161,6 +165,10 @@ The native host (`firefox/native-host.mjs`) replaces the Safari container app an
 ## Limitations
 
 There is no access to cookies, passwords, network logs or arbitrary agent JavaScript. Clicks are synthetic (`isTrusted=false`), so some sites ignore them. The popup UI is currently in Russian only.
+
+## Related
+
+[safari-split-vpn](https://github.com/svime85-code/safari-split-vpn) — send chosen sites around your VPN tunnel on macOS: a service, a CLI and a Safari button (UI in Russian).
 
 ## Author
 
